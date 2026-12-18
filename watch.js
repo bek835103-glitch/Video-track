@@ -1,0 +1,6 @@
+const token=location.pathname.split("/").pop(),player=document.getElementById("player"),status=document.getElementById("status"),bar=document.getElementById("bar");
+fetch(`/api/watch/${token}`).then(r=>{if(!r.ok)throw Error("Invalid video link");return r.json()}).then(d=>{document.getElementById("title").textContent=d.title;player.src=`/media/${token}`}).catch(e=>status.textContent=e.message);
+let lastSent=0;
+async function send(){if(!player.duration||!Number.isFinite(player.duration))return;const seconds=player.currentTime,duration=player.duration;bar.style.width=Math.min(100,seconds/duration*100)+"%";status.textContent=`Watched ${Math.floor(seconds)} of ${Math.floor(duration)} seconds (${Math.floor(seconds/duration*100)}%).`;try{await fetch(`/api/watch/${token}/progress`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({seconds,duration})})}catch(e){}}
+player.addEventListener("timeupdate",()=>{if(Date.now()-lastSent>4000){lastSent=Date.now();send()}});
+player.addEventListener("pause",send);player.addEventListener("ended",send);window.addEventListener("pagehide",send);
